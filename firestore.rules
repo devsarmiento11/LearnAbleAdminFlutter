@@ -91,7 +91,9 @@ service cloud.firestore {
       match /folders/{folderId} {
         allow read: if isScoreTeacher() || moduleStudent();
         allow create: if ownsLibrary() &&
-          request.resource.data.keys().hasOnly(['Name', 'CreatedAt']) &&
+          request.resource.data.keys().hasOnly(['Name', 'CreatedAt', 'Quarter', 'Subject']) &&
+          request.resource.data.Quarter is int && request.resource.data.Quarter >= 1 && request.resource.data.Quarter <= 3 &&
+          request.resource.data.Subject in ['English', 'Science', 'Math'] &&
           request.resource.data.Name is string &&
           request.resource.data.Name.size() > 0 && request.resource.data.Name.size() <= 100;
         allow update: if false;
@@ -100,12 +102,12 @@ service cloud.firestore {
       match /modules/{moduleId} {
         function validModule() {
           let m = request.resource.data;
-          return m.keys().hasOnly(['Title', 'FolderId', 'Grade', 'FileName', 'StoragePath', 'Archived', 'Revision', 'CreatedAt']) &&
+          return m.keys().hasOnly(['Title', 'FolderId', 'Grade', 'FileName', 'StoragePath', 'LinkUrl', 'Archived', 'Revision', 'CreatedAt']) &&
             m.Title is string && m.Title.size() > 0 && m.Title.size() <= 100 &&
             m.FolderId is string && exists(/databases/$(database)/documents/teacherLibraries/$(ownerUid)/folders/$(m.FolderId)) &&
             m.Grade is int && m.Grade >= 1 && m.Grade <= 6 &&
             m.FileName is string && m.FileName.size() > 0 && m.FileName.size() <= 255 &&
-            m.StoragePath is string && m.StoragePath.matches('teacherModules/' + ownerUid + '/' + moduleId + '/[a-f0-9]{32}[.](pdf|mp4|m4v|mov|webm|png|jpg|jpeg|gif|webp)') &&
+            m.StoragePath is string && ((m.get('LinkUrl', '') == '' && m.StoragePath.matches('teacherModules/' + ownerUid + '/' + moduleId + '/[a-f0-9]{32}[.](pdf|mp4|m4v|mov|webm|png|jpg|jpeg|gif|webp)')) || (m.StoragePath == '' && m.LinkUrl is string && m.LinkUrl.size() <= 2048 && m.LinkUrl.matches('https?://[^ ]+'))) &&
             m.Archived is bool && m.Revision is int;
         }
         allow read: if isScoreTeacher() || (moduleStudent() &&

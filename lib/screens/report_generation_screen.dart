@@ -340,7 +340,7 @@ class _ReportGenerationScreenState extends State<ReportGenerationScreen> {
                 ),
               const SizedBox(height: 18),
               const Text(
-                'Each PDF includes Profile, Recent Activity, and Grades. Preview the pages, then print or save as PDF.',
+                'Each PDF includes Profile, Recent Activity, Grades, and Performance. Preview the pages, then print or save as PDF.',
                 style: TextStyle(color: _muted, height: 1.6),
               ),
             ],

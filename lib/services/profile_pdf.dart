@@ -3,7 +3,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import '../models/profile_report.dart';
 
-/// Three scene-inspired sections, with automatic continuation pages for long lists.
+/// Four scene-inspired sections, with automatic continuation pages for long lists.
 Future<Uint8List> buildProfilePdf(ProfileReport report) async {
   final board = pw.MemoryImage(
     (await rootBundle.load(
@@ -271,6 +271,201 @@ Future<Uint8List> buildProfilePdf(ProfileReport report) async {
     );
   }
 
+  pw.Widget observedValues() {
+    final line = PdfColor.fromHex('#A76529');
+    final border = pw.TableBorder.all(color: line, width: .5);
+    final groups = <String, List<String>>{
+      '1. Maka-Diyos': [
+        'Expresses one’s spiritual beliefs while respecting the spiritual beliefs of others',
+        'Shows adherence to ethical principles by upholding truth in all undertakings',
+      ],
+      '2. Makatao': [
+        'Is sensitive to individual, social and cultural differences; resists stereotyping people',
+        'Demonstrates contributions toward solidarity',
+      ],
+      '3. Makakalikasan': [
+        'Cares for the environment and utilizes resources wisely, judiciously and economically',
+      ],
+      '4. Makabansa': [
+        'Demonstrates pride in being a Filipino; exercises the rights and responsibilities of a Filipino citizen',
+        'Demonstrates appropriate behavior in carrying out activities in the school, community and country',
+      ],
+    };
+    pw.Widget cell(
+      String value,
+      double height, {
+      bool left = false,
+      bool strong = false,
+    }) => pw.Container(
+      height: height,
+      alignment: left ? pw.Alignment.centerLeft : pw.Alignment.center,
+      padding: const pw.EdgeInsets.symmetric(horizontal: 6),
+      child: pw.Text(
+        value,
+        style: pw.TextStyle(
+          fontSize: 9,
+          color: brown,
+          fontWeight: strong ? pw.FontWeight.bold : pw.FontWeight.normal,
+        ),
+      ),
+    );
+    pw.Widget legend(String title, List<List<String>> rows) => pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pw.Text(
+          title,
+          style: pw.TextStyle(
+            fontSize: 9,
+            color: brown,
+            fontWeight: pw.FontWeight.bold,
+          ),
+        ),
+        pw.SizedBox(height: 5),
+        for (final row in rows)
+          pw.Row(
+            children: [
+              pw.Expanded(child: cell(row[0], 12, left: true)),
+              pw.SizedBox(width: 155, child: cell(row[1], 12, left: true)),
+            ],
+          ),
+      ],
+    );
+    return pw.Center(
+      child: pw.Container(
+        width: 580,
+        child: pw.Column(
+          children: [
+            pw.Text(
+              'REPORT ON LEARNER’S OBSERVED VALUES',
+              style: pw.TextStyle(
+                fontSize: 11,
+                color: brown,
+                fontWeight: pw.FontWeight.bold,
+              ),
+            ),
+            pw.SizedBox(height: 10),
+            pw.Table(
+              border: border,
+              columnWidths: const {
+                0: pw.FlexColumnWidth(2),
+                1: pw.FlexColumnWidth(6),
+              },
+              children: [
+                pw.TableRow(
+                  decoration: pw.BoxDecoration(
+                    color: PdfColor.fromHex('#F4C578'),
+                  ),
+                  children: [
+                    cell('Core Values', 28, strong: true),
+                    pw.Table(
+                      columnWidths: const {
+                        0: pw.FlexColumnWidth(4.5),
+                        1: pw.FlexColumnWidth(1.5),
+                      },
+                      border: pw.TableBorder(
+                        verticalInside: pw.BorderSide(color: line, width: .5),
+                      ),
+                      children: [
+                        pw.TableRow(
+                          children: [
+                            cell('Behavior Statements', 28, strong: true),
+                            pw.Column(
+                              children: [
+                                cell('Term', 14, strong: true),
+                                pw.Table(
+                                  border: pw.TableBorder(
+                                    top: pw.BorderSide(color: line, width: .5),
+                                    verticalInside: pw.BorderSide(
+                                      color: line,
+                                      width: .5,
+                                    ),
+                                  ),
+                                  children: [
+                                    pw.TableRow(
+                                      children: [
+                                        for (var i = 1; i <= 3; i++)
+                                          cell('$i', 14),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                for (final group in groups.entries)
+                  pw.TableRow(
+                    children: [
+                      cell(
+                        group.key,
+                        30.0 * group.value.length,
+                        left: true,
+                        strong: true,
+                      ),
+                      pw.Table(
+                        columnWidths: const {
+                          0: pw.FlexColumnWidth(4.5),
+                          1: pw.FlexColumnWidth(.5),
+                          2: pw.FlexColumnWidth(.5),
+                          3: pw.FlexColumnWidth(.5),
+                        },
+                        border: pw.TableBorder(
+                          horizontalInside: pw.BorderSide(
+                            color: line,
+                            width: .5,
+                          ),
+                          verticalInside: pw.BorderSide(color: line, width: .5),
+                        ),
+                        children: [
+                          for (final statement in group.value)
+                            pw.TableRow(
+                              children: [
+                                cell(statement, 30, left: true),
+                                for (var term = 1; term <= 3; term++)
+                                  cell('', 30),
+                              ],
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+            pw.SizedBox(height: 15),
+            pw.Row(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Expanded(
+                  child: legend('HOMEROOM GUIDANCE', [
+                    ['No Chance to Observe', 'NO'],
+                    ['Needs Improvement', 'NI'],
+                    ['Developing', 'D'],
+                    ['Sufficiency Developed', 'SD'],
+                    ['Developed and Commendable', 'DC'],
+                  ]),
+                ),
+                pw.SizedBox(width: 12),
+                pw.Expanded(
+                  child: legend('OBSERVED VALUES', [
+                    ['MARKING', 'NON-NUMERICAL RATING'],
+                    ['AO', 'Always Observed'],
+                    ['SO', 'Sometimes Observed'],
+                    ['RO', 'Rarely Observed'],
+                    ['NO', 'Not Observed'],
+                  ]),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   section('Profile', [
     if (report.summaryRows.isEmpty)
       note('No activities recorded for this school year.')
@@ -340,5 +535,6 @@ Future<Uint8List> buildProfilePdf(ProfileReport report) async {
         )
         .map((line) => note(line))),
   ]);
+  section('Performance', [observedValues()]);
   return document.save();
 }
