@@ -3,7 +3,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import '../models/profile_report.dart';
 
-/// Four scene-inspired sections, with automatic continuation pages for long lists.
+/// Student profile, activity history, and a printable grades report.
 Future<Uint8List> buildProfilePdf(ProfileReport report) async {
   final board = pw.MemoryImage(
     (await rootBundle.load(
@@ -59,122 +59,136 @@ Future<Uint8List> buildProfilePdf(ProfileReport report) async {
         ),
     },
   );
-  void section(String title, List<pw.Widget> content) {
+  void section(String title, List<pw.Widget> content, {bool plain = false}) {
     document.addPage(
       pw.MultiPage(
         pageTheme: pw.PageTheme(
           pageFormat: PdfPageFormat.a4.landscape,
           margin: const pw.EdgeInsets.all(42),
-          buildBackground: (_) => pw.FullPage(
-            ignoreMargins: true,
-            child: pw.Image(board, fit: pw.BoxFit.fill),
-          ),
+          buildBackground: plain
+              ? null
+              : (_) => pw.FullPage(
+                  ignoreMargins: true,
+                  child: pw.Image(board, fit: pw.BoxFit.fill),
+                ),
           theme: pw.ThemeData.withFont(base: regular, bold: bold),
         ),
         maxPages: 1000,
-        header: (_) => pw.Column(
-          crossAxisAlignment: pw.CrossAxisAlignment.start,
-          children: [
-            pw.Row(
-              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-              children: [
-                pw.Image(logo, width: 65, height: 45),
-                pw.Text(
-                  title.toUpperCase(),
-                  style: pw.TextStyle(
-                    fontSize: 24,
-                    color: brown,
-                    fontWeight: pw.FontWeight.bold,
+        header: plain
+            ? null
+            : (_) => pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Row(
+                    mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                    children: [
+                      pw.Image(logo, width: 65, height: 45),
+                      pw.Text(
+                        title.toUpperCase(),
+                        style: pw.TextStyle(
+                          fontSize: 24,
+                          color: brown,
+                          fontWeight: pw.FontWeight.bold,
+                        ),
+                      ),
+                      pw.Text(
+                        'STUDENT PROFILE',
+                        style: pw.TextStyle(fontSize: 9, color: brown),
+                      ),
+                    ],
                   ),
+                  pw.SizedBox(height: 10),
+                  pw.Text(
+                    report.student.name.toUpperCase(),
+                    style: pw.TextStyle(
+                      fontSize: 18,
+                      color: brown,
+                      fontWeight: pw.FontWeight.bold,
+                    ),
+                  ),
+                  pw.SizedBox(height: 5),
+                  pw.Text(
+                    '${report.student.id}  |  ${report.student.enrollments[report.year] ?? ''}  |  $year',
+                    style: pw.TextStyle(fontSize: 11, color: brown),
+                  ),
+                  if (report.hasCurrentGrades &&
+                      '${report.student.data['section'] ?? ''}'
+                          .trim()
+                          .isNotEmpty)
+                    pw.Text(
+                      'Section: ${report.student.data['section']}',
+                      style: pw.TextStyle(fontSize: 10, color: brown),
+                    ),
+                  pw.SizedBox(height: 16),
+                ],
+              ),
+        footer: plain
+            ? null
+            : (context) => pw.Padding(
+                padding: const pw.EdgeInsets.only(top: 12),
+                child: pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                  children: [
+                    pw.Text(
+                      'LearnAble  /  $title',
+                      style: pw.TextStyle(fontSize: 9, color: brown),
+                    ),
+                    pw.Text(
+                      'Page ${context.pageNumber} of ${context.pagesCount}',
+                      style: pw.TextStyle(fontSize: 9, color: brown),
+                    ),
+                  ],
                 ),
-                pw.Text(
-                  'STUDENT PROFILE',
-                  style: pw.TextStyle(fontSize: 9, color: brown),
-                ),
-              ],
-            ),
-            pw.SizedBox(height: 10),
-            pw.Text(
-              report.student.name.toUpperCase(),
-              style: pw.TextStyle(
-                fontSize: 18,
-                color: brown,
-                fontWeight: pw.FontWeight.bold,
               ),
-            ),
-            pw.SizedBox(height: 5),
-            pw.Text(
-              '${report.student.id}  |  ${report.student.enrollments[report.year] ?? ''}  |  $year',
-              style: pw.TextStyle(fontSize: 11, color: brown),
-            ),
-            if (report.hasCurrentGrades &&
-                '${report.student.data['section'] ?? ''}'.trim().isNotEmpty)
-              pw.Text(
-                'Section: ${report.student.data['section']}',
-                style: pw.TextStyle(fontSize: 10, color: brown),
-              ),
-            pw.SizedBox(height: 16),
-          ],
-        ),
-        footer: (context) => pw.Padding(
-          padding: const pw.EdgeInsets.only(top: 12),
-          child: pw.Row(
-            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-            children: [
-              pw.Text(
-                'LearnAble  /  $title',
-                style: pw.TextStyle(fontSize: 9, color: brown),
-              ),
-              pw.Text(
-                'Page ${context.pageNumber} of ${context.pagesCount}',
-                style: pw.TextStyle(fontSize: 9, color: brown),
-              ),
-            ],
-          ),
-        ),
         build: (_) => content,
       ),
     );
   }
 
-  pw.Widget note(String value) => pw.Padding(
+  pw.Widget note(String value, {PdfColor? color}) => pw.Padding(
     padding: const pw.EdgeInsets.symmetric(vertical: 12),
-    child: pw.Text(value, style: pw.TextStyle(fontSize: 11, color: brown)),
+    child: pw.Text(
+      value,
+      style: pw.TextStyle(fontSize: 11, color: color ?? brown),
+    ),
   );
   pw.Widget learningProgress() {
     const widths = <int, pw.TableColumnWidth>{
-      0: pw.FlexColumnWidth(5),
+      0: pw.FlexColumnWidth(4.5),
       1: pw.FlexColumnWidth(.85),
       2: pw.FlexColumnWidth(.85),
       3: pw.FlexColumnWidth(.85),
       4: pw.FlexColumnWidth(1),
-      5: pw.FlexColumnWidth(1.4),
+      5: pw.FlexColumnWidth(1.9),
     };
-    final lineColor = PdfColor.fromHex('#A76529');
+    const lineColor = PdfColors.black;
     final border = pw.TableBorder.all(color: lineColor, width: .5);
     pw.Widget cell(String text, {bool left = false, double height = 16}) =>
         pw.Container(
           height: height,
           alignment: left ? pw.Alignment.centerLeft : pw.Alignment.center,
           padding: const pw.EdgeInsets.symmetric(horizontal: 6),
-          child: pw.Text(text, style: pw.TextStyle(fontSize: 9, color: brown)),
+          child: pw.Text(
+            text,
+            style: pw.TextStyle(fontSize: 9, color: PdfColors.black),
+          ),
         );
     return pw.Center(
       child: pw.Container(
-        width: 475,
-        padding: const pw.EdgeInsets.fromLTRB(12, 10, 12, 0),
+        width: double.infinity,
+
         child: pw.Column(
           children: [
             pw.Container(
               padding: const pw.EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 6,
+                horizontal: 0,
+                vertical: 0,
               ),
               child: pw.Text(
                 'REPORT ON LEARNING PROGRESS AND ACHIEVEMENT',
                 style: pw.TextStyle(
                   fontSize: 11,
-                  color: brown,
+                  color: PdfColors.black,
                   fontWeight: pw.FontWeight.bold,
                 ),
               ),
@@ -183,16 +197,14 @@ Future<Uint8List> buildProfilePdf(ProfileReport report) async {
             pw.Table(
               border: border,
               columnWidths: const {
-                0: pw.FlexColumnWidth(5),
+                0: pw.FlexColumnWidth(4.5),
                 1: pw.FlexColumnWidth(2.55),
                 2: pw.FlexColumnWidth(1),
-                3: pw.FlexColumnWidth(1.4),
+                3: pw.FlexColumnWidth(1.9),
               },
               children: [
                 pw.TableRow(
-                  decoration: pw.BoxDecoration(
-                    color: PdfColor.fromHex('#F4C578'),
-                  ),
+                  decoration: pw.BoxDecoration(color: PdfColors.white),
                   children: [
                     cell('Learning Areas', height: 30),
                     pw.Column(
@@ -247,9 +259,9 @@ Future<Uint8List> buildProfilePdf(ProfileReport report) async {
             pw.Table(
               border: border,
               columnWidths: const {
-                0: pw.FlexColumnWidth(7.55),
+                0: pw.FlexColumnWidth(7.05),
                 1: pw.FlexColumnWidth(1),
-                2: pw.FlexColumnWidth(1.4),
+                2: pw.FlexColumnWidth(1.9),
               },
               children: [
                 pw.TableRow(
@@ -272,7 +284,7 @@ Future<Uint8List> buildProfilePdf(ProfileReport report) async {
   }
 
   pw.Widget observedValues() {
-    final line = PdfColor.fromHex('#A76529');
+    const line = PdfColors.black;
     final border = pw.TableBorder.all(color: line, width: .5);
     final groups = <String, List<String>>{
       '1. Maka-Diyos': [
@@ -303,8 +315,8 @@ Future<Uint8List> buildProfilePdf(ProfileReport report) async {
       child: pw.Text(
         value,
         style: pw.TextStyle(
-          fontSize: 9,
-          color: brown,
+          fontSize: 8,
+          color: PdfColors.black,
           fontWeight: strong ? pw.FontWeight.bold : pw.FontWeight.normal,
         ),
       ),
@@ -315,8 +327,8 @@ Future<Uint8List> buildProfilePdf(ProfileReport report) async {
         pw.Text(
           title,
           style: pw.TextStyle(
-            fontSize: 9,
-            color: brown,
+            fontSize: 8,
+            color: PdfColors.black,
             fontWeight: pw.FontWeight.bold,
           ),
         ),
@@ -324,22 +336,22 @@ Future<Uint8List> buildProfilePdf(ProfileReport report) async {
         for (final row in rows)
           pw.Row(
             children: [
-              pw.Expanded(child: cell(row[0], 12, left: true)),
-              pw.SizedBox(width: 155, child: cell(row[1], 12, left: true)),
+              pw.SizedBox(width: 39, child: cell(row[0], 15, left: true)),
+              pw.Expanded(child: cell(row[1], 15, left: true)),
             ],
           ),
       ],
     );
     return pw.Center(
       child: pw.Container(
-        width: 580,
+        width: double.infinity,
         child: pw.Column(
           children: [
             pw.Text(
               'REPORT ON LEARNER’S OBSERVED VALUES',
               style: pw.TextStyle(
                 fontSize: 11,
-                color: brown,
+                color: PdfColors.black,
                 fontWeight: pw.FontWeight.bold,
               ),
             ),
@@ -352,11 +364,9 @@ Future<Uint8List> buildProfilePdf(ProfileReport report) async {
               },
               children: [
                 pw.TableRow(
-                  decoration: pw.BoxDecoration(
-                    color: PdfColor.fromHex('#F4C578'),
-                  ),
+                  decoration: pw.BoxDecoration(color: PdfColors.white),
                   children: [
-                    cell('Core Values', 28, strong: true),
+                    cell('Core Values', 30, strong: true),
                     pw.Table(
                       columnWidths: const {
                         0: pw.FlexColumnWidth(4.5),
@@ -368,10 +378,10 @@ Future<Uint8List> buildProfilePdf(ProfileReport report) async {
                       children: [
                         pw.TableRow(
                           children: [
-                            cell('Behavior Statements', 28, strong: true),
+                            cell('Behavior Statements', 30, strong: true),
                             pw.Column(
                               children: [
-                                cell('Term', 14, strong: true),
+                                cell('Term', 15, strong: true),
                                 pw.Table(
                                   border: pw.TableBorder(
                                     top: pw.BorderSide(color: line, width: .5),
@@ -384,7 +394,7 @@ Future<Uint8List> buildProfilePdf(ProfileReport report) async {
                                     pw.TableRow(
                                       children: [
                                         for (var i = 1; i <= 3; i++)
-                                          cell('$i', 14),
+                                          cell('$i', 15),
                                       ],
                                     ),
                                   ],
@@ -402,7 +412,7 @@ Future<Uint8List> buildProfilePdf(ProfileReport report) async {
                     children: [
                       cell(
                         group.key,
-                        30.0 * group.value.length,
+                        29.0 * group.value.length,
                         left: true,
                         strong: true,
                       ),
@@ -424,9 +434,9 @@ Future<Uint8List> buildProfilePdf(ProfileReport report) async {
                           for (final statement in group.value)
                             pw.TableRow(
                               children: [
-                                cell(statement, 30, left: true),
+                                cell(statement, 29, left: true),
                                 for (var term = 1; term <= 3; term++)
-                                  cell('', 30),
+                                  cell('', 29),
                               ],
                             ),
                         ],
@@ -435,23 +445,23 @@ Future<Uint8List> buildProfilePdf(ProfileReport report) async {
                   ),
               ],
             ),
-            pw.SizedBox(height: 15),
+            pw.SizedBox(height: 10),
             pw.Row(
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
                 pw.Expanded(
                   child: legend('HOMEROOM GUIDANCE', [
-                    ['No Chance to Observe', 'NO'],
-                    ['Needs Improvement', 'NI'],
-                    ['Developing', 'D'],
-                    ['Sufficiency Developed', 'SD'],
-                    ['Developed and Commendable', 'DC'],
+                    ['NO', 'No Chance to Observe'],
+                    ['NI', 'Needs Improvement'],
+                    ['D', 'Developing'],
+                    ['SD', 'Sufficiency Developed'],
+                    ['DC', 'Developed and Commendable'],
                   ]),
                 ),
                 pw.SizedBox(width: 12),
                 pw.Expanded(
                   child: legend('OBSERVED VALUES', [
-                    ['MARKING', 'NON-NUMERICAL RATING'],
+                    ['Code', 'Rating'],
                     ['AO', 'Always Observed'],
                     ['SO', 'Sometimes Observed'],
                     ['RO', 'Rarely Observed'],
@@ -512,29 +522,50 @@ Future<Uint8List> buildProfilePdf(ProfileReport report) async {
       ),
     ],
   ]);
+  final remark = report.teacherRemark.trim();
+  final shortRemark = remark.length <= 160 && !remark.contains('\n');
+  pw.Widget gradeNote(String value) => note(value, color: PdfColors.black);
   section('Grades', [
-    if (!report.hasCurrentGrades)
-      note(
-        'Historical quarterly grades were not saved for this school year. Current grades are not included.',
-      ),
-    learningProgress(),
-    note("Teacher's Remark:"),
-    // Bound each block so long remarks can continue on subsequent pages.
-    ...((report.teacherRemark.isEmpty
-            ? 'No remark recorded.'
-            : report.teacherRemark)
-        .split('\n')
-        .expand(
-          (line) => [
-            for (var start = 0; start < line.length; start += 600)
-              line.substring(
-                start,
-                start + 600 < line.length ? start + 600 : line.length,
-              ),
-          ],
-        )
-        .map((line) => note(line))),
-  ]);
-  section('Performance', [observedValues()]);
+    pw.Row(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pw.Expanded(
+          child: pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              learningProgress(),
+              if (!report.hasCurrentGrades)
+                gradeNote(
+                  'Historical grades are unavailable for this school year.',
+                ),
+              if (shortRemark)
+                gradeNote(
+                  "Teacher's Remark: ${remark.isEmpty ? 'No remark recorded.' : remark}",
+                ),
+            ],
+          ),
+        ),
+        pw.SizedBox(width: 18),
+        pw.Expanded(child: observedValues()),
+      ],
+    ),
+    if (!shortRemark) ...[
+      gradeNote("Teacher's Remark:"),
+      // Bound each block so long remarks can continue on subsequent pages.
+      ...remark
+          .split('\n')
+          .expand(
+            (line) => [
+              for (var start = 0; start < line.length; start += 600)
+                line.substring(
+                  start,
+                  start + 600 < line.length ? start + 600 : line.length,
+                ),
+            ],
+          )
+          .map((line) => gradeNote(line)),
+    ],
+  ], plain: true);
+
   return document.save();
 }
